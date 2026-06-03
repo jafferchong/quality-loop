@@ -1,0 +1,82 @@
+{
+  "$schema": "../schemas/task-spec.schema.json",
+  "task_type": "morning-brief",
+  "description": "每日早报生成 + 飞书推送",
+
+  "checks": {
+    "L1_format": {
+      "enabled": true,
+      "rules": [
+        {
+          "type": "file_exists",
+          "path": "morning-briefs/YYYY-MM-DD/brief.md",
+          "description": "早报文件必须存在"
+        },
+        {
+          "type": "sections_present",
+          "required": [
+            "时事热点",
+            "AI论文",
+            "行业应用",
+            "天气",
+            "思维模型"
+          ],
+          "description": "早报必须包含5个必需章节"
+        }
+      ]
+    },
+    "L2_logic": {
+      "enabled": true,
+      "rules": [
+        {
+          "type": "word_count_range",
+          "min": 1500,
+          "max": 5000,
+          "description": "早报字数在1500-5000之间"
+        },
+        {
+          "type": "overlap_with_yesterday",
+          "max": 0.30,
+          "description": "与昨日早报内容重叠度不超过30%"
+        },
+        {
+          "type": "section_min_words",
+          "section": "思维模型",
+          "min": 200,
+          "description": "思维模型章节不少于200字"
+        }
+      ]
+    },
+    "L3_semantic": {
+      "enabled": false,
+      "rules": []
+    }
+  },
+
+  "actions": {
+    "on_fail": [
+      {
+        "level": "L1",
+        "action": "retry",
+        "max": 3,
+        "interval_ms": 30000,
+        "description": "文件缺失或章节不全时自动重试3次"
+      },
+      {
+        "level": "L1",
+        "action": "prompt_user",
+        "description": "重试耗尽后展示问题+选项"
+      },
+      {
+        "level": "L2",
+        "action": "prompt_user",
+        "options": [
+          "追加一轮新关键词搜索后重试",
+          "跳过此检查接受当前版本",
+          "手动介入修改"
+        ],
+        "description": "L2软退化时展示选项供用户选择"
+      }
+    ]
+  }
+}
